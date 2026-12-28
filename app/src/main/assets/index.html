@@ -80,8 +80,9 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 
 /* controls */
 #controls{flex:none;height:128px;display:flex;flex-direction:column;justify-content:space-between}
-#palette{display:flex;justify-content:space-between;--peg:min(50px,calc((100vw - 58px)/6))}
-#palette button{border-radius:50%;touch-action:none}
+#palette{display:flex;justify-content:space-between;--peg:min(50px,calc((min(100vw,460px) - 28px - (var(--n,6) - 1)*6px)/var(--n,6)))}
+#palette button{border-radius:50%;touch-action:none;position:relative}
+#palette button::after{content:"";position:absolute;inset:-9px -3px}
 #palette button:active{transform:scale(.92)}
 .bar{display:flex;gap:10px}
 .btn{height:56px;border-radius:28px;background:var(--deep);font-weight:600;font-size:18px;padding:0 24px;box-shadow:inset 0 -4px 0 #0003}
@@ -112,7 +113,8 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 @media (max-height:620px){#demo{display:none}#menu h1{font-size:64px}}
 
 #variants{display:flex;background:var(--deep);border-radius:24px;padding:4px;flex:none}
-#variants button{flex:1;height:42px;border-radius:21px;font-weight:600;color:var(--dim)}
+#variants button{flex:1;height:48px;border-radius:21px;font-weight:600;line-height:1.15;color:var(--dim)}
+#variants small{display:block;font-size:13px;font-weight:500}
 #variants button[aria-pressed="true"]{background:var(--board);color:#1f1531}
 @media (max-height:620px){#menu{gap:9px}#menu .lead{font-size:16px;max-width:none;margin:0}.stack{gap:8px}.stack .btn{height:48px}.toggles .btn{height:44px}}
 
@@ -149,10 +151,10 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 
 <section id="menu" class="screen">
   <h1>KMind</h1>
-  <p class="lead"><span id="leadN"></span> pegs are hidden. You have ten guesses to find them.</p>
+  <p class="lead"><span id="leadN"></span> pegs are hidden. You have <span id="leadG"></span> guesses to find them.</p>
   <div id="demo" class="still" aria-hidden="true"></div>
   <div id="variants" role="group" aria-label="Number of holes">
-    <button data-variant="classic">4 holes</button><button data-variant="five">5 holes</button>
+    <button data-variant="classic">4 holes<small>6 colours</small></button><button data-variant="five">5 holes<small>6 colours</small></button><button data-variant="super">5 holes<small>8 colours</small></button>
   </div>
   <div class="stack">
     <button class="btn go" id="resume">Continue <span id="resumeInfo"></span></button>
@@ -164,12 +166,12 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
     <button class="btn" id="sound">Sound <span></span></button>
     <button class="btn" id="marks">Letters <span></span></button>
   </div>
-  <p id="stats"><span id="statText"></span><span>v1.10</span></p>
+  <p id="stats"><span id="statText"></span><span>v1.20</span></p>
 </section>
 
 <section id="rules" class="screen" hidden>
   <h2>How to play</h2>
-  <p>Find the hidden row of pegs: the right colours in the right holes. The row has four holes, or five if you choose that on the menu. There are six colours, and a colour can be used more than once.</p>
+  <p>Find the hidden row of pegs: the right colours in the right holes. On the menu you choose four or five holes, and six or eight colours. A colour can be used more than once.</p>
   <p>Tap a colour to fill the marked hole, or drag it where you want it. Tap a hole to mark it, and tap it again to empty it. Then press Check.</p>
   <p>Each guess is answered with small pegs:</p>
   <p><i class="dot"></i><b>Black:</b> a peg has the right colour and is in the right hole.<br>
@@ -188,11 +190,14 @@ const COLORS=[
   {name:"green", m:"G",c:"#17a34a",t:"#fff"},
   {name:"blue",  m:"B",c:"#1f5be0",t:"#fff"},
   {name:"white", m:"W",c:"#ece9f2",t:"#2a2040"},
-  {name:"black", m:"K",c:"#1a1522",t:"#fff"}
+  {name:"black", m:"K",c:"#1a1522",t:"#fff"},
+  {name:"pink",  m:"P",c:"#ff8ccb",t:"#4a0f30"},
+  {name:"turquoise",m:"T",c:"#2fd3dc",t:"#06383c"}
 ];
 const GAMES={
-  classic:{holes:4,colors:6,rows:10,repeats:true,word:"Four",stats:"stats"},
-  five:   {holes:5,colors:6,rows:10,repeats:true,word:"Five",stats:"stats.five"}
+  classic:{holes:4,colors:6,rows:10,repeats:true,word:"Four",guesses:"ten",label:"4 holes",demo:[0,1,3,4],stats:"stats"},
+  five:   {holes:5,colors:6,rows:10,repeats:true,word:"Five",guesses:"ten",label:"5 holes",demo:[0,1,3,4,2],stats:"stats.five"},
+  super:  {holes:5,colors:8,rows:12,repeats:true,word:"Five",guesses:"twelve",label:"8 colours",demo:[0,6,3,7,1],stats:"stats.super"}
 };
 
 /* ---------- Rules ---------- */
@@ -278,7 +283,7 @@ function build(){                       // make the board once per game; paint()
   const s=makeRow("");s.r.id="shield";shieldHoles=s.holes;
   const cover=document.createElement("div");cover.className="cover";cover.textContent="KMind";s.r.append(cover);
   for(let i=v.rows-1;i>=0;i--) rowEls[i]=makeRow(i+1);
-  const p=$("palette");p.textContent="";
+  const p=$("palette");p.textContent="";p.style.setProperty("--n",v.colors);
   for(let c=0;c<v.colors;c++){const x=document.createElement("button");x.dataset.color=c;x.setAttribute("aria-label",COLORS[c].name);x.append(pegEl(c));p.append(x)}
   fit();paint();
   requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.remove("still")));
@@ -316,14 +321,14 @@ function paint(){
     const n=g.guesses.length;
     $("rHead").textContent=g.phase==="won"?(n===1?"First try!":"Cracked in "+n+" guesses"):"The code held";
     $("rText").textContent=g.phase==="won"?(g.mode==="one"&&(g.record||stats.won===1)?"Your best so far.":g.mode==="two"?"Swap seats and hide a new one.":"Your best is "+stats.best+".")
-      :"Ten guesses used. The answer is at the top.";
+      :"The answer is at the top.";
   }
 }
 function fit(){                         // peg size from the space the board really has
   if(!g) return;
   const b=$("board"),v=V();
   const h=(b.clientHeight-22)/(v.rows+1.15),w=(b.clientWidth-16-(v.holes>4?104:92))/v.holes;
-  b.style.setProperty("--peg",Math.max(18,Math.min(h-8,w-(v.holes>4?8:12),48)).toFixed(1)+"px");
+  b.style.setProperty("--peg",Math.max(18,Math.min(h-(v.rows>10?5:8),w-(v.holes>4?8:12),48)).toFixed(1)+"px");
 }
 addEventListener("resize",fit);
 
@@ -418,7 +423,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){appBack();return}
   if(!$("menu").hidden||!$("rules").hidden||!active()) return;
   const n=g.draft.length;
-  if(+e.key>=1&&+e.key<=V().colors) put(sel,+e.key-1);
+  if(+e.key>=1&&+e.key<=V().colors){document.activeElement.blur();put(sel,+e.key-1)}   // so Enter checks, even right after clicking Clear
   else if(e.key==="ArrowLeft"){sel=(sel+n-1)%n;paint()}
   else if(e.key==="ArrowRight"){sel=(sel+1)%n;paint()}
   else if(e.key==="Backspace"||e.key==="Delete"){
@@ -436,14 +441,14 @@ function show(s){
   if(s==="menu"){
     const can=g&&active()&&(g.guesses.length||g.phase==="hide"||g.mode==="two"||g.draft.some(c=>c!==null));
     $("resume").hidden=!can;
-    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":V().holes+" holes, guess "+(g.guesses.length+1);
+    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":V().label+", guess "+(g.guesses.length+1);
     $("one").classList.toggle("go",!can);
     stats=loadStats(opts.variant);
     const v=GAMES[opts.variant];
-    $("leadN").textContent=v.word;
+    $("leadN").textContent=v.word;$("leadG").textContent=v.guesses;
     document.querySelectorAll("[data-variant]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.variant===opts.variant));
     $("demo").textContent="";$("demo").style.setProperty("--peg",v.holes>4?"36px":"44px");
-    $("demo").append(...[0,1,3,4,2].slice(0,v.holes).map(c=>pegEl(c)),keysEl(v.holes,{black:2,white:1}));
+    $("demo").append(...v.demo.map(c=>pegEl(c)),keysEl(v.holes,{black:2,white:1}));
     $("statText").textContent=stats.played?`${stats.won} of ${stats.played} cracked`+(stats.best?`, best in ${stats.best}`:""):"";
   }
   if(s==="game") fit();

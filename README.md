@@ -1,6 +1,7 @@
 # KMind
 
-The classic code-breaking game: four hidden pegs, six colours, ten guesses. There is also a five-hole version.
+The classic code-breaking game: four hidden pegs, six colours, ten guesses.
+Two harder versions: five holes, and five holes with eight colours and twelve guesses.
 Play against the computer, or let a friend hide the code on the same phone.
 
 ## Play on the web

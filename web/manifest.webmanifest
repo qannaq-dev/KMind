@@ -1,7 +1,7 @@
 {
   "name": "KMind",
   "short_name": "KMind",
-  "description": "Crack the hidden colour code in ten guesses",
+  "description": "Crack the hidden colour code",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
