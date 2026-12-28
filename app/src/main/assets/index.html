@@ -54,7 +54,7 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 #status{font-weight:600;color:var(--dim)}
 #board{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--board);border-radius:22px;padding:8px;
   box-shadow:inset 0 2px 0 var(--board-hi),inset 0 -5px 0 var(--board-lo),0 8px 22px #0006}
-.row{flex:1;min-height:0;display:grid;grid-template-columns:26px 1fr 54px;align-items:center;border-radius:14px;padding:0 6px}
+.row{flex:1;min-height:0;display:grid;grid-template-columns:26px 1fr var(--keycol,54px);align-items:center;border-radius:14px;padding:0 6px}
 .row+.row{box-shadow:0 -1px 0 #0000001c}
 .num{font-weight:700;font-size:15px;color:#2d2143;font-variant-numeric:tabular-nums}
 .holes{display:flex;justify-content:space-evenly}
@@ -64,7 +64,7 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 /* bigger touch target than the visible hole */
 .row.now .hole::after{content:"";position:absolute;inset:-5px}
 .hole.sel{outline:3px solid var(--sun);outline-offset:2px}
-.keys{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:calc(var(--peg)*.12)}
+.keys{display:grid;grid-template-columns:repeat(var(--cols,2),auto);justify-content:center;gap:calc(var(--peg)*.12)}
 .key{width:calc(var(--peg)*.34);height:calc(var(--peg)*.34);border-radius:50%;background:radial-gradient(circle,#74669a 0 32%,transparent 38%)}
 .key.b,.key.w{animation:pop .22s backwards;animation-delay:calc(var(--i)*130ms)}
 .key.b{background:#0b0710;box-shadow:inset 0 2px 2px #ffffff4d,0 1px 2px #0006}
@@ -95,7 +95,7 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* ---- menu ---- */
-#menu{display:flex;flex-direction:column;justify-content:center;gap:12px;background:var(--table);z-index:5;overflow-y:auto}
+#menu{display:flex;flex-direction:column;justify-content:safe center;gap:12px;background:var(--table);z-index:5;overflow-y:auto}
 #menu h1{font:400 clamp(72px,25vw,112px)/.95 var(--display);margin:0;color:var(--sun)}
 #menu .lead{margin:0 0 4px;color:var(--dim);font-size:19px;max-width:24ch}
 #demo{display:flex;gap:10px;--peg:44px;background:var(--board);border-radius:18px;padding:10px 14px;align-items:center;width:max-content;margin-bottom:8px;
@@ -110,6 +110,11 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 .toggles .btn{flex:1;padding:0 18px;font-size:16px;height:48px;display:flex;align-items:center;justify-content:space-between}
 #stats{margin:4px 0 0;color:var(--dim);font-size:15px;display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
 @media (max-height:620px){#demo{display:none}#menu h1{font-size:64px}}
+
+#variants{display:flex;background:var(--deep);border-radius:24px;padding:4px;flex:none}
+#variants button{flex:1;height:42px;border-radius:21px;font-weight:600;color:var(--dim)}
+#variants button[aria-pressed="true"]{background:var(--board);color:#1f1531}
+@media (max-height:620px){#menu{gap:9px}#menu .lead{font-size:16px;max-width:none;margin:0}.stack{gap:8px}.stack .btn{height:48px}.toggles .btn{height:44px}}
 
 /* ---- rules ---- */
 #rules{background:var(--table);z-index:6;overflow-y:auto;user-select:text;-webkit-user-select:text}
@@ -144,8 +149,11 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
 
 <section id="menu" class="screen">
   <h1>KMind</h1>
-  <p class="lead">Four pegs are hidden. You have ten guesses to find them.</p>
+  <p class="lead"><span id="leadN"></span> pegs are hidden. You have ten guesses to find them.</p>
   <div id="demo" class="still" aria-hidden="true"></div>
+  <div id="variants" role="group" aria-label="Number of holes">
+    <button data-variant="classic">4 holes</button><button data-variant="five">5 holes</button>
+  </div>
   <div class="stack">
     <button class="btn go" id="resume">Continue <span id="resumeInfo"></span></button>
     <button class="btn" id="one">One player <span>The computer hides the code</span></button>
@@ -156,12 +164,12 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
     <button class="btn" id="sound">Sound <span></span></button>
     <button class="btn" id="marks">Letters <span></span></button>
   </div>
-  <p id="stats"><span id="statText"></span><span>v1.01</span></p>
+  <p id="stats"><span id="statText"></span><span>v1.10</span></p>
 </section>
 
 <section id="rules" class="screen" hidden>
   <h2>How to play</h2>
-  <p>Find the hidden row of four pegs: the right colours in the right holes. There are six colours, and a colour can be used more than once.</p>
+  <p>Find the hidden row of pegs: the right colours in the right holes. The row has four holes, or five if you choose that on the menu. There are six colours, and a colour can be used more than once.</p>
   <p>Tap a colour to fill the marked hole, or drag it where you want it. Tap a hole to mark it, and tap it again to empty it. Then press Check.</p>
   <p>Each guess is answered with small pegs:</p>
   <p><i class="dot"></i><b>Black:</b> a peg has the right colour and is in the right hole.<br>
@@ -183,7 +191,8 @@ const COLORS=[
   {name:"black", m:"K",c:"#1a1522",t:"#fff"}
 ];
 const GAMES={
-  classic:{holes:4,colors:6,rows:10,repeats:true}
+  classic:{holes:4,colors:6,rows:10,repeats:true,word:"Four",stats:"stats"},
+  five:   {holes:5,colors:6,rows:10,repeats:true,word:"Five",stats:"stats.five"}
 };
 
 /* ---------- Rules ---------- */
@@ -207,8 +216,10 @@ const store={
   get(k,d){try{const s=localStorage.getItem("kmind."+k);return s?JSON.parse(s):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem("kmind."+k,JSON.stringify(v))}catch(e){}}
 };
-let opts=Object.assign({sound:true,marks:false},store.get("opts",{}));
-let stats=Object.assign({played:0,won:0,best:0},store.get("stats",{}));
+let opts=Object.assign({sound:true,marks:false,variant:"classic"},store.get("opts",{}));
+if(!GAMES[opts.variant]) opts.variant="classic";
+const loadStats=k=>Object.assign({played:0,won:0,best:0},store.get(GAMES[k].stats,{}));
+let stats=loadStats(opts.variant);      // results of the variant shown on the menu or being played
 
 /* ---------- Sound ---------- */
 let ac=null;
@@ -231,9 +242,10 @@ let g=null, sel=0, busy=false;
 const V=()=>GAMES[g.variant];
 const active=()=>g.phase==="hide"||g.phase==="play";
 
-function newGame(mode){
-  const v=GAMES.classic;
-  g={variant:"classic",mode,phase:mode==="two"?"hide":"play",code:mode==="two"?null:randomCode(v),
+function newGame(mode,variant){
+  const v=GAMES[variant];
+  stats=loadStats(variant);
+  g={variant,mode,phase:mode==="two"?"hide":"play",code:mode==="two"?null:randomCode(v),
      guesses:[],draft:Array(v.holes).fill(null)};
   sel=0;busy=false;build();save();show("game");
 }
@@ -246,13 +258,13 @@ function pegEl(c,fresh){
   return p;
 }
 function keysEl(n,r){
-  const k=document.createElement("div");k.className="keys";
+  const k=document.createElement("div");k.className="keys";k.style.setProperty("--cols",Math.ceil(n/2));
   for(let i=0;i<n;i++){const d=document.createElement("i");d.className="key"+(r?(i<r.black?" b":i<r.black+r.white?" w":""):"");d.style.setProperty("--i",i);k.append(d)}
   return k;
 }
 let rowEls=[], shieldHoles=[];
 function build(){                       // make the board once per game; paint() then updates it
-  const v=V(),b=$("board");b.textContent="";b.className="still";rowEls=[];
+  const v=V(),b=$("board");b.textContent="";b.className="still";b.style.setProperty("--keycol",v.holes>4?"66px":"54px");rowEls=[];
   const makeRow=label=>{
     const r=document.createElement("div");r.className="row";
     const n=document.createElement("span");n.className="num";n.textContent=label;
@@ -310,8 +322,8 @@ function paint(){
 function fit(){                         // peg size from the space the board really has
   if(!g) return;
   const b=$("board"),v=V();
-  const h=(b.clientHeight-22)/(v.rows+1.15),w=(b.clientWidth-16-92)/v.holes;
-  b.style.setProperty("--peg",Math.max(18,Math.min(h-8,w-12,48)).toFixed(1)+"px");
+  const h=(b.clientHeight-22)/(v.rows+1.15),w=(b.clientWidth-16-(v.holes>4?104:92))/v.holes;
+  b.style.setProperty("--peg",Math.max(18,Math.min(h-8,w-(v.holes>4?8:12),48)).toFixed(1)+"px");
 }
 addEventListener("resize",fit);
 
@@ -341,7 +353,7 @@ function check(){
   if(g.mode==="one"&&(won||lost)){
     stats.played++;
     if(won){stats.won++;const n=g.guesses.length;g.record=stats.won>1&&n<stats.best;if(!stats.best||n<stats.best)stats.best=n}
-    store.set("stats",stats);
+    store.set(V().stats,stats);
   }
   const next=won?"won":lost?"lost":"play";
   // Saved with the outcome at once, so closing the app during the reveal loses nothing.
@@ -416,7 +428,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="Enter"&&!["toMenu","clear","check"].includes(document.activeElement.id)){e.preventDefault();check()}
 });
 $("clear").onclick=clearDraft;$("check").onclick=check;
-$("again").onclick=()=>newGame(g.mode);
+$("again").onclick=()=>newGame(g.mode,g.variant);
 
 /* ---------- Screens ---------- */
 function show(s){
@@ -424,8 +436,14 @@ function show(s){
   if(s==="menu"){
     const can=g&&active()&&(g.guesses.length||g.phase==="hide"||g.mode==="two"||g.draft.some(c=>c!==null));
     $("resume").hidden=!can;
-    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":"Guess "+(g.guesses.length+1)+" of "+V().rows;
+    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":V().holes+" holes, guess "+(g.guesses.length+1);
     $("one").classList.toggle("go",!can);
+    stats=loadStats(opts.variant);
+    const v=GAMES[opts.variant];
+    $("leadN").textContent=v.word;
+    document.querySelectorAll("[data-variant]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.variant===opts.variant));
+    $("demo").textContent="";$("demo").style.setProperty("--peg",v.holes>4?"36px":"44px");
+    $("demo").append(...[0,1,3,4,2].slice(0,v.holes).map(c=>pegEl(c)),keysEl(v.holes,{black:2,white:1}));
     $("statText").textContent=stats.played?`${stats.won} of ${stats.played} cracked`+(stats.best?`, best in ${stats.best}`:""):"";
   }
   if(s==="game") fit();
@@ -435,10 +453,11 @@ function applyOpts(){
   for(const k of["sound","marks"]){$(k).lastElementChild.textContent=opts[k]?"On":"Off";$(k).setAttribute("aria-pressed",opts[k])}
 }
 for(const k of["sound","marks"])$(k).onclick=()=>{opts[k]=!opts[k];store.set("opts",opts);applyOpts();tone(440)};
+document.querySelectorAll("[data-variant]").forEach(b=>b.onclick=()=>{opts.variant=b.dataset.variant;store.set("opts",opts);tone(380);show("menu")});
 $("toMenu").onclick=()=>show("menu");
-$("resume").onclick=()=>show("game");
-$("one").onclick=()=>newGame("one");
-$("two").onclick=()=>newGame("two");
+$("resume").onclick=()=>{stats=loadStats(g.variant);show("game")};
+$("one").onclick=()=>newGame("one",opts.variant);
+$("two").onclick=()=>newGame("two",opts.variant);
 $("how").onclick=()=>show("rules");
 $("rulesOk").onclick=()=>show("menu");
 
@@ -450,7 +469,6 @@ window.appPause=()=>{if(ac)ac.suspend()};
 /* ---------- Start ---------- */
 (function(){
   const holes=(cs)=>{const d=document.createElement("div");d.append(...cs.map(c=>pegEl(c)));return d};
-  $("demo").append(...[0,1,3,4].map(c=>pegEl(c)),keysEl(4,{black:2,white:1}));
   const code=[0,1,3,2],guess=[0,3,4,3],t=s=>{const x=document.createElement("span");x.textContent=s;return x};
   $("example").append(t("Code"),holes(code),t(""),t("Guess"),holes(guess),keysEl(4,score(code,guess)));
   applyOpts();
