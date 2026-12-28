@@ -154,7 +154,7 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
   <p class="lead"><span id="leadN"></span> pegs are hidden. You have <span id="leadG"></span> guesses to find them.</p>
   <div id="demo" class="still" aria-hidden="true"></div>
   <div id="variants" role="group" aria-label="Number of holes">
-    <button data-variant="classic">4 holes<small>6 colours</small></button><button data-variant="five">5 holes<small>6 colours</small></button><button data-variant="super">5 holes<small>8 colours</small></button>
+    <button data-variant="classic">4 holes<small>6 colours</small></button><button data-variant="four8">4 holes<small>8 colours</small></button><button data-variant="five">5 holes<small>6 colours</small></button><button data-variant="super">5 holes<small>8 colours</small></button>
   </div>
   <div class="stack">
     <button class="btn go" id="resume">Continue <span id="resumeInfo"></span></button>
@@ -166,7 +166,7 @@ header button{height:40px;padding:0 14px;border-radius:20px;background:var(--dee
     <button class="btn" id="sound">Sound <span></span></button>
     <button class="btn" id="marks">Letters <span></span></button>
   </div>
-  <p id="stats"><span id="statText"></span><span>v1.20</span></p>
+  <p id="stats"><span id="statText"></span><span>v1.30</span></p>
 </section>
 
 <section id="rules" class="screen" hidden>
@@ -195,9 +195,10 @@ const COLORS=[
   {name:"turquoise",m:"T",c:"#2fd3dc",t:"#06383c"}
 ];
 const GAMES={
-  classic:{holes:4,colors:6,rows:10,repeats:true,word:"Four",guesses:"ten",label:"4 holes",demo:[0,1,3,4],stats:"stats"},
-  five:   {holes:5,colors:6,rows:10,repeats:true,word:"Five",guesses:"ten",label:"5 holes",demo:[0,1,3,4,2],stats:"stats.five"},
-  super:  {holes:5,colors:8,rows:12,repeats:true,word:"Five",guesses:"twelve",label:"8 colours",demo:[0,6,3,7,1],stats:"stats.super"}
+  classic:{holes:4,colors:6,rows:10,repeats:true,word:"Four",guesses:"ten",demo:[0,1,3,4],stats:"stats"},
+  four8:  {holes:4,colors:8,rows:10,repeats:true,word:"Four",guesses:"ten",demo:[0,6,3,7],stats:"stats.four8"},
+  five:   {holes:5,colors:6,rows:10,repeats:true,word:"Five",guesses:"ten",demo:[0,1,3,4,2],stats:"stats.five"},
+  super:  {holes:5,colors:8,rows:12,repeats:true,word:"Five",guesses:"twelve",demo:[0,6,3,7,1],stats:"stats.super"}
 };
 
 /* ---------- Rules ---------- */
@@ -441,7 +442,7 @@ function show(s){
   if(s==="menu"){
     const can=g&&active()&&(g.guesses.length||g.phase==="hide"||g.mode==="two"||g.draft.some(c=>c!==null));
     $("resume").hidden=!can;
-    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":V().label+", guess "+(g.guesses.length+1);
+    if(can)$("resumeInfo").textContent=g.phase==="hide"?"Hide a code":V().holes+" holes, "+V().colors+" colours, guess "+(g.guesses.length+1);
     $("one").classList.toggle("go",!can);
     stats=loadStats(opts.variant);
     const v=GAMES[opts.variant];

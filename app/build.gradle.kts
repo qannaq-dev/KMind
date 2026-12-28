@@ -15,8 +15,8 @@ android {
         applicationId = "com.kmind"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.20"
+        versionCode = 5
+        versionName = "1.30"
     }
 
     signingConfigs {
